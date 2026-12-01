@@ -205,9 +205,11 @@
             <span class="text-slate-300 dark:text-slate-700">|</span>
             <div class="relative">
               <select id="period-filter" onchange="handlePeriodChange()" class="appearance-none bg-slate-100 dark:bg-slate-800 border border-slate-200 dark:border-slate-700 rounded-xl pl-3 pr-8 py-1.5 text-xs font-semibold text-slate-700 dark:text-slate-200 focus:outline-none focus:ring-2 focus:ring-indigo-500 cursor-pointer">
-                <option value="2026-11" selected>November 2026 (Sheet)</option>
-                <option value="2026-12">December 2026 (Current)</option>
-                <option value="ALL">All Time Ledger</option>
+                <option value="ALL" selected>All Time Ledger (Sept–Nov 2026)</option>
+                <option value="2026-11">November 2026</option>
+                <option value="2026-10">October 2026</option>
+                <option value="2026-09">September 2026</option>
+                <option value="2026-12">December 2026</option>
               </select>
               <i class="fa-solid fa-chevron-down text-[10px] text-slate-500 absolute right-2.5 top-1/2 -translate-y-1/2 pointer-events-none"></i>
             </div>
@@ -224,13 +226,15 @@
 
           <!-- Mobile Period Select -->
           <select id="period-filter-mobile" onchange="syncMobilePeriod()" class="sm:hidden bg-slate-100 dark:bg-slate-800 border border-slate-200 dark:border-slate-700 rounded-xl px-2 py-1.5 text-xs font-semibold">
-            <option value="2026-11" selected>Nov 2026</option>
+            <option value="ALL" selected>All Time</option>
+            <option value="2026-11">Nov 2026</option>
+            <option value="2026-10">Oct 2026</option>
+            <option value="2026-09">Sep 2026</option>
             <option value="2026-12">Dec 2026</option>
-            <option value="ALL">All Time</option>
           </select>
 
-          <button onclick="openBulkPasteModal()" title="Bulk Paste Rows from Spreadsheet" class="hidden md:flex items-center gap-1.5 px-3 py-1.5 rounded-xl text-xs font-semibold bg-indigo-50 hover:bg-indigo-100 text-indigo-700 dark:bg-indigo-950/60 dark:text-indigo-300 transition">
-            <i class="fa-solid fa-paste"></i> Paste Sheet
+          <button onclick="resetToDefaultData()" title="Reset to Complete Sept–Nov 2026 Sheets" class="hidden md:flex items-center gap-1.5 px-3 py-1.5 rounded-xl text-xs font-medium text-slate-600 dark:text-slate-300 bg-slate-100 hover:bg-slate-200 dark:bg-slate-800 dark:hover:bg-slate-700 transition">
+            <i class="fa-solid fa-rotate-left"></i> Reset Sheets
           </button>
 
           <button onclick="window.print()" title="Print / Save PDF Report" class="hidden sm:flex items-center gap-1.5 px-3 py-1.5 rounded-xl text-xs font-medium bg-slate-100 hover:bg-slate-200 dark:bg-slate-800 dark:hover:bg-slate-700 transition">
@@ -562,6 +566,226 @@
         </div>
 
         <!-- ========================================================= -->
+        <!-- TAB 3: CATEGORY BUDGETS & GUARDRAILS                      -->
+        <!-- ========================================================= -->
+        <div id="tab-budgets" class="tab-content hidden space-y-6">
+          <div class="bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-800 rounded-2xl p-5 shadow-sm flex flex-col sm:flex-row sm:items-center justify-between gap-4">
+            <div>
+              <h2 class="font-bold text-base">Category-Level Budget Limits</h2>
+              <p class="text-xs text-slate-400">Set individual spending caps for each category to prevent overspending.</p>
+            </div>
+            <button onclick="openAddCategoryModal()" class="px-4 py-2 rounded-xl bg-indigo-600 hover:bg-indigo-700 text-white text-xs font-semibold flex items-center gap-2 self-start sm:self-auto transition">
+              <i class="fa-solid fa-folder-plus"></i> Add Custom Category
+            </button>
+          </div>
+          <div id="category-budgets-grid" class="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-4"></div>
+        </div>
+
+        <!-- ========================================================= -->
+        <!-- TAB 4: LENT / OWED & RECURRING EXPENSES                   -->
+        <!-- ========================================================= -->
+        <div id="tab-splits" class="tab-content hidden grid grid-cols-1 lg:grid-cols-2 gap-6">
+          <!-- Lent / Reimbursable Tracker -->
+          <div class="bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-800 rounded-2xl p-5 shadow-sm space-y-4">
+            <div class="flex items-center justify-between">
+              <div>
+                <h3 class="font-bold text-base">Lent & Reimbursable Tracker</h3>
+                <p class="text-xs text-slate-400">Money owed to you (e.g., To Nisha ₹200)</p>
+              </div>
+              <button onclick="openTransactionModal('expense', 'Lent / Split')" class="px-3 py-1.5 rounded-xl bg-amber-500 hover:bg-amber-600 text-white text-xs font-semibold transition">
+                + Log Lent Money
+              </button>
+            </div>
+            <div id="lent-list-container" class="space-y-3"></div>
+          </div>
+
+          <!-- Recurring Bills & Subscriptions -->
+          <div class="bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-800 rounded-2xl p-5 shadow-sm space-y-4">
+            <div class="flex items-center justify-between">
+              <div>
+                <h3 class="font-bold text-base">Recurring Subscriptions & Fixed Bills</h3>
+                <p class="text-xs text-slate-400">Room Rent, Google Drive, Insta Premium, Hosting</p>
+              </div>
+              <span id="recurring-monthly-total" class="text-xs font-bold px-2.5 py-1 rounded-lg bg-indigo-50 text-indigo-700 dark:bg-indigo-950 dark:text-indigo-300 tabular-nums">₹0 / mo</span>
+            </div>
+            <div id="recurring-list-container" class="space-y-3"></div>
+          </div>
+        </div>
+
+        <!-- ========================================================= -->
+        <!-- TAB 5: WEBSITE JRF — EDTECH BUSINESS P&L                  -->
+        <!-- ========================================================= -->
+        <div id="tab-jrf" class="tab-content hidden space-y-6">
+          <div class="bg-gradient-to-r from-indigo-600 to-violet-700 rounded-2xl p-6 text-white shadow-lg flex flex-col md:flex-row md:items-center justify-between gap-4">
+            <div>
+              <span class="text-xs font-bold uppercase tracking-wider bg-white/20 px-2.5 py-1 rounded-full">EdTech Venture Ledger</span>
+              <h2 class="text-2xl font-extrabold mt-2">Website JRF — Business Operations</h2>
+              <p class="text-xs sm:text-sm text-indigo-100 mt-1">Isolated tracking for website infrastructure, Google Drive storage, Instagram promotions, and course revenue.</p>
+            </div>
+            <button onclick="openTransactionModal('expense', 'Business (JRF)', 'Website JRF')" class="px-4 py-2.5 rounded-xl bg-white text-indigo-700 hover:bg-indigo-50 font-bold text-xs shadow-md self-start md:self-auto transition">
+              + Log Website JRF Entry
+            </button>
+          </div>
+
+          <div class="grid grid-cols-1 sm:grid-cols-3 gap-4">
+            <div class="bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-800 rounded-2xl p-5">
+              <div class="text-xs font-semibold text-slate-400 uppercase">Website JRF Revenue</div>
+              <div id="jrf-kpi-rev" class="text-2xl font-extrabold text-emerald-600 mt-1 tabular-nums">₹0.00</div>
+            </div>
+            <div class="bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-800 rounded-2xl p-5">
+              <div class="text-xs font-semibold text-slate-400 uppercase">Website JRF Expenses</div>
+              <div id="jrf-kpi-exp" class="text-2xl font-extrabold text-rose-600 mt-1 tabular-nums">₹0.00</div>
+            </div>
+            <div class="bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-800 rounded-2xl p-5">
+              <div class="text-xs font-semibold text-slate-400 uppercase">Net Business Profit / Loss</div>
+              <div id="jrf-kpi-net" class="text-2xl font-extrabold text-indigo-600 dark:text-indigo-400 mt-1 tabular-nums">₹0.00</div>
+            </div>
+          </div>
+
+          <div class="bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-800 rounded-2xl shadow-sm overflow-hidden">
+            <div class="px-5 py-4 border-b border-slate-100 dark:border-slate-800 flex flex-wrap items-center justify-between gap-2">
+              <span class="font-bold text-sm">Website JRF & Payment Tracker Ledger (Enrollments, Oliveboard & Infra)</span>
+              <span id="jrf-student-count" class="text-xs font-semibold px-2.5 py-1 rounded-lg bg-indigo-50 text-indigo-700 dark:bg-indigo-950 dark:text-indigo-300">0 entries</span>
+            </div>
+            <div class="overflow-x-auto">
+              <table class="w-full text-left border-collapse">
+                <thead>
+                  <tr class="bg-slate-50 dark:bg-slate-800/50 text-[11px] font-bold uppercase text-slate-400">
+                    <th class="py-3 px-5">Date</th>
+                    <th class="py-3 px-4">Student / Source</th>
+                    <th class="py-3 px-4">Type</th>
+                    <th class="py-3 px-4">UPI Ref / Email / Balance Notes</th>
+                    <th class="py-3 px-5 text-right">Amount</th>
+                  </tr>
+                </thead>
+                <tbody id="jrf-ledger-tbody" class="divide-y divide-slate-100 dark:divide-slate-800 text-sm"></tbody>
+              </table>
+            </div>
+          </div>
+        </div>
+
+      </main>
+    </div>
+  </div>
+
+  <!-- Mobile Bottom Navigation Bar -->
+  <nav class="no-print lg:hidden fixed bottom-0 inset-x-0 z-30 bg-white/95 dark:bg-slate-900/95 backdrop-blur-md border-t border-slate-200 dark:border-slate-800 grid grid-cols-5 h-16 px-1">
+    <button onclick="switchTab('dashboard')" data-tab="dashboard" class="mobile-nav-btn flex flex-col items-center justify-center gap-1 text-[10px] font-semibold">
+      <i class="fa-solid fa-chart-pie text-base"></i><span>Overview</span>
+    </button>
+    <button onclick="switchTab('ledger')" data-tab="ledger" class="mobile-nav-btn flex flex-col items-center justify-center gap-1 text-[10px] font-semibold">
+      <i class="fa-solid fa-table-list text-base"></i><span>Ledger</span>
+    </button>
+    <button onclick="openTransactionModal()" class="flex flex-col items-center justify-center -mt-4">
+      <div class="w-12 h-12 rounded-2xl bg-indigo-600 text-white shadow-lg shadow-indigo-600/30 flex items-center justify-center">
+        <i class="fa-solid fa-plus text-lg"></i>
+      </div>
+    </button>
+    <button onclick="switchTab('budgets')" data-tab="budgets" class="mobile-nav-btn flex flex-col items-center justify-center gap-1 text-[10px] font-semibold">
+      <i class="fa-solid fa-sliders text-base"></i><span>Budgets</span>
+    </button>
+    <button onclick="switchTab('jrf')" data-tab="jrf" class="mobile-nav-btn flex flex-col items-center justify-center gap-1 text-[10px] font-semibold">
+      <i class="fa-solid fa-graduation-cap text-base"></i><span>JRF Biz</span>
+    </button>
+  </nav>
+
+  <!-- ========================================================= -->
+  <!-- MODAL: ADD / EDIT DETAILED TRANSACTION                    -->
+  <!-- ========================================================= -->
+  <div id="transaction-modal" class="fixed inset-0 z-50 hidden items-center justify-center bg-slate-900/60 backdrop-blur-sm p-4 overflow-y-auto">
+    <div class="bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-800 rounded-2xl max-w-lg w-full p-6 shadow-2xl my-auto">
+      <div class="flex items-center justify-between pb-3 border-b border-slate-100 dark:border-slate-800">
+        <h3 id="tx-modal-title" class="text-lg font-bold">Log New Transaction</h3>
+        <button onclick="closeTransactionModal()" class="w-8 h-8 rounded-lg hover:bg-slate-100 dark:hover:bg-slate-800 flex items-center justify-center text-slate-400">
+          <i class="fa-solid fa-xmark"></i>
+        </button>
+      </div>
+
+      <form id="tx-form" onsubmit="saveTransactionForm(event)" class="mt-4 space-y-4">
+        <input type="hidden" id="tx-id" />
+
+        <!-- Transaction Type Toggle -->
+        <div class="grid grid-cols-2 gap-2 p-1 rounded-xl bg-slate-100 dark:bg-slate-800">
+          <button type="button" id="type-btn-expense" onclick="setFormTxType('expense')" class="py-2 rounded-lg text-xs font-bold transition">
+            <i class="fa-solid fa-arrow-trend-down mr-1"></i> Expense (-₹)
+          </button>
+          <button type="button" id="type-btn-income" onclick="setFormTxType('income')" class="py-2 rounded-lg text-xs font-bold transition">
+            <i class="fa-solid fa-arrow-trend-up mr-1"></i> Income (+₹)
+          </button>
+        </div>
+        <input type="hidden" id="tx-type" value="expense" />
+
+        <div class="grid grid-cols-1 sm:grid-cols-2 gap-3">
+          <div>
+            <label class="block text-xs font-semibold text-slate-500 mb-1">Amount (INR) *</label>
+            <div class="relative">
+              <span class="absolute left-3 top-1/2 -translate-y-1/2 text-sm font-bold text-slate-400">₹</span>
+              <input type="number" id="tx-amount" step="0.01" min="0.01" required placeholder="0.00" class="w-full rounded-xl border border-slate-200 dark:border-slate-700 bg-slate-50 dark:bg-slate-800 pl-7 pr-3 py-2 text-sm font-bold focus:ring-2 focus:ring-indigo-500 focus:outline-none" />
+            </div>
+          </div>
+          <div>
+            <label class="block text-xs font-semibold text-slate-500 mb-1">Date *</label>
+            <input type="date" id="tx-date" required class="w-full rounded-xl border border-slate-200 dark:border-slate-700 bg-slate-50 dark:bg-slate-800 px-3 py-2 text-sm font-medium focus:ring-2 focus:ring-indigo-500 focus:outline-none" />
+          </div>
+        </div>
+
+        <div>
+          <label class="block text-xs font-semibold text-slate-500 mb-1">Description / Payee *</label>
+          <input type="text" id="tx-desc" required placeholder="e.g., Apollo Pharmacy, Room Rent, JRF Course Sale" class="w-full rounded-xl border border-slate-200 dark:border-slate-700 bg-slate-50 dark:bg-slate-800 px-3 py-2 text-sm font-medium focus:ring-2 focus:ring-indigo-500 focus:outline-none" />
+        </div>
+
+        <div class="grid grid-cols-1 sm:grid-cols-2 gap-3">
+          <div>
+            <label class="block text-xs font-semibold text-slate-500 mb-1">Category *</label>
+            <select id="tx-category" required class="w-full rounded-xl border border-slate-200 dark:border-slate-700 bg-slate-50 dark:bg-slate-800 px-3 py-2 text-sm font-medium focus:ring-2 focus:ring-indigo-500 focus:outline-none"></select>
+          </div>
+          <div>
+            <label class="block text-xs font-semibold text-slate-500 mb-1">Payment Mode</label>
+            <select id="tx-mode" class="w-full rounded-xl border border-slate-200 dark:border-slate-700 bg-slate-50 dark:bg-slate-800 px-3 py-2 text-sm font-medium focus:ring-2 focus:ring-indigo-500 focus:outline-none">
+              <option value="UPI (GPay / PhonePe)">UPI (GPay / PhonePe)</option>
+              <option value="Bank Transfer / NEFT">Bank Transfer / NEFT</option>
+              <option value="Debit Card">Debit Card</option>
+              <option value="Credit Card">Credit Card</option>
+              <option value="Cash">Cash</option>
+            </select>
+          </div>
+        </div>
+
+        <div class="grid grid-cols-1 sm:grid-cols-2 gap-3">
+          <div>
+            <label class="block text-xs font-semibold text-slate-500 mb-1">Classification Tag</label>
+            <select id="tx-tag" onchange="toggleLentFields()" class="w-full rounded-xl border border-slate-200 dark:border-slate-700 bg-slate-50 dark:bg-slate-800 px-3 py-2 text-sm font-medium focus:ring-2 focus:ring-indigo-500 focus:outline-none">
+              <option value="Personal">Personal</option>
+              <option value="Business (JRF)">Business (Website JRF)</option>
+              <option value="Lent / Split">Lent / Reimbursable</option>
+            </select>
+          </div>
+          <div class="flex flex-col justify-center gap-2 pt-2">
+            <label class="inline-flex items-center gap-2 text-xs font-medium cursor-pointer">
+              <input type="checkbox" id="tx-recurring" class="rounded text-indigo-600 focus:ring-indigo-500 w-4 h-4" />
+              <span>Recurring Monthly Expense</span>
+            </label>
+            <label id="tx-settled-wrapper" class="hidden items-center gap-2 text-xs font-medium cursor-pointer text-emerald-600">
+              <input type="checkbox" id="tx-settled" class="rounded text-emerald-600 focus:ring-emerald-500 w-4 h-4" />
+              <span>Settled / Repaid</span>
+            </label>
+          </div>
+        </div>
+
+        <div>
+          <label class="block text-xs font-semibold text-slate-500 mb-1">Detailed Notes / Reference ID</label>
+          <textarea id="tx-notes" rows="2" placeholder="Optional receipt ID, person name, or remarks..." class="w-full rounded-xl border border-slate-200 dark:border-slate-700 bg-slate-50 dark:bg-slate-800 px-3 py-2 text-xs focus:ring-2 focus:ring-indigo-500 focus:outline-none"></textarea>
+        </div>
+
+        <div class="flex justify-end gap-3 pt-3 border-t border-slate-100 dark:border-slate-800">
+          <button type="button" onclick="closeTransactionModal()" class="px-4 py-2 rounded-xl text-xs font-semibold bg-slate-100 hover:bg-slate-200 dark:bg-slate-800 dark:hover:bg-slate-700 transition">Cancel</button>
+          <button type="submit" class="px-5 py-2 rounded-xl text-xs font-bold bg-indigo-600 hover:bg-indigo-700 text-white shadow-md transition">Save Entry</button>
+        </div>
+      </form>
+    </div>
+  </div>
+
+  <!-- ========================================================= -->
   <!-- MODAL: BULK PASTE FROM SPREADSHEET                        -->
   <!-- ========================================================= -->
   <div id="bulk-paste-modal" class="fixed inset-0 z-50 hidden items-center justify-center bg-slate-900/60 backdrop-blur-sm p-4 overflow-y-auto">
@@ -618,26 +842,28 @@
 
   <script>
     // =========================================================================
-    // 1. STATE & PRE-POPULATED NOVEMBER 2026 LEDGER DATA
+    // 1. STATE & PRE-POPULATED SEPT–NOV 2026 LEDGER + PAYMENT TRACKER DATA
     // =========================================================================
-    const STORAGE_KEY = 'finledger_pro_v2_data';
+    const STORAGE_KEY = 'finledger_pro_v3_data';
 
     const DEFAULT_CATEGORIES = [
       { name: 'Food & Dining', color: '#ef4444', budget: 6000, icon: 'fa-utensils' },
       { name: 'Health & Wellness', color: '#f43f5e', budget: 5000, icon: 'fa-heart-pulse' },
       { name: 'Housing & Rent', color: '#8b5cf6', budget: 10000, icon: 'fa-house' },
       { name: 'Transportation', color: '#10b981', budget: 2500, icon: 'fa-gas-pump' },
-      { name: 'Website JRF', color: '#4f46e5', budget: 3000, icon: 'fa-laptop-code' },
-      { name: 'Shopping', color: '#3b82f6', budget: 3000, icon: 'fa-bag-shopping' },
+      { name: 'Website JRF', color: '#4f46e5', budget: 12000, icon: 'fa-laptop-code' },
+      { name: 'Family / Papa Account', color: '#0ea5e9', budget: 20000, icon: 'fa-people-roof' },
+      { name: 'Shopping', color: '#3b82f6', budget: 5000, icon: 'fa-bag-shopping' },
       { name: 'Groceries', color: '#14b8a6', budget: 2000, icon: 'fa-basket-shopping' },
       { name: 'Utilities', color: '#f59e0b', budget: 1500, icon: 'fa-bolt' },
       { name: 'Entertainment', color: '#ec4899', budget: 1000, icon: 'fa-film' },
-      { name: 'Other', color: '#64748b', budget: 1500, icon: 'fa-layer-group' },
+      { name: 'Other', color: '#64748b', budget: 5000, icon: 'fa-layer-group' },
       { name: 'Income / Revenue', color: '#059669', budget: 0, icon: 'fa-sack-dollar' }
     ];
 
-    // All 33 exact expense entries from the uploaded spreadsheet (Totaling ₹40,175.00)
+    // Combined Daily Expenses (Nov 2026) + Complete Payment Tracker (Sept, Oct, Nov 2026)
     const INITIAL_TRANSACTIONS = [
+      // --- DAILY EXPENSES SHEET (NOV 2026) ---
       { id: 'tx-1', date: '2026-11-29', desc: 'home to delhi etc', category: 'Transportation', type: 'expense', amount: 629.00, mode: 'UPI (GPay / PhonePe)', tag: 'Personal', recurring: false, settled: false, notes: 'Transit & travel expenses back to Delhi' },
       { id: 'tx-2', date: '2026-11-28', desc: 'train ticket', category: 'Transportation', type: 'expense', amount: 90.00, mode: 'UPI (GPay / PhonePe)', tag: 'Personal', recurring: false, settled: false, notes: '' },
       { id: 'tx-3', date: '2026-11-27', desc: 'room security + 1k of 1 week', category: 'Housing & Rent', type: 'expense', amount: 5250.00, mode: 'UPI (GPay / PhonePe)', tag: 'Personal', recurring: false, settled: false, notes: 'Security deposit + 1 week room advance' },
@@ -671,17 +897,92 @@
       { id: 'tx-31', date: '2026-11-14', desc: 'Food initial - after coming from home', category: 'Food & Dining', type: 'expense', amount: 2000.00, mode: 'UPI (GPay / PhonePe)', tag: 'Personal', recurring: false, settled: false, notes: 'Initial mess/food stock after returning from home' },
       { id: 'tx-32', date: '2026-11-14', desc: 'Insta Premium', category: 'Website JRF', type: 'expense', amount: 640.00, mode: 'UPI (GPay / PhonePe)', tag: 'Business (JRF)', recurring: true, settled: false, notes: 'Instagram promotion / badge for Website JRF' },
       { id: 'tx-33', date: '2026-11-08', desc: 'Google drive', category: 'Website JRF', type: 'expense', amount: 130.00, mode: 'UPI (GPay / PhonePe)', tag: 'Business (JRF)', recurring: true, settled: false, notes: 'Google Drive cloud storage for JRF notes' },
-      // Sample Income entries (toggleable via header switch)
-      { id: 'inc-1', date: '2026-11-05', desc: 'JRF Fellowship / Monthly Transfer', category: 'Income / Revenue', type: 'income', amount: 37000.00, mode: 'Bank Transfer / NEFT', tag: 'Personal', recurring: true, settled: false, isSampleIncome: true, notes: 'Sample monthly fellowship inflow' },
-      { id: 'inc-2', date: '2026-11-18', desc: 'Website JRF — Batch Course Fee Receipts', category: 'Income / Revenue', type: 'income', amount: 8500.00, mode: 'UPI (GPay / PhonePe)', tag: 'Business (JRF)', recurring: false, settled: false, isSampleIncome: true, notes: 'Sample EdTech course enrollments' },
-      { id: 'inc-3', date: '2026-11-26', desc: 'YouTube / Affiliate Payout', category: 'Income / Revenue', type: 'income', amount: 3200.00, mode: 'Bank Transfer / NEFT', tag: 'Business (JRF)', recurring: false, settled: false, isSampleIncome: true, notes: 'Sample content & affiliate revenue' }
+
+      // --- PAYMENT TRACKER SHEET 1: SEPT & OCT 2026 STUDENT ENROLLMENTS & PAYOUTS ---
+      { id: 'pt-1', date: '2026-09-17', desc: 'Student Fee — Mahekey', category: 'Income / Revenue', type: 'income', amount: 1500.00, mode: 'UPI (GPay / PhonePe)', tag: 'Business (JRF)', recurring: false, settled: true, notes: 'Status: Done | UPI: 226868748385 | Mahkey Ayoub' },
+      { id: 'pt-2', date: '2026-09-17', desc: 'Student Fee — Aqsa', category: 'Income / Revenue', type: 'income', amount: 1500.00, mode: 'UPI (GPay / PhonePe)', tag: 'Business (JRF)', recurring: false, settled: true, notes: 'Status: Done | UPI: 437388329087 | aqsanisar2005@' },
+      { id: 'pt-3', date: '2026-09-17', desc: 'Student Fee — Sujanya kundu', category: 'Income / Revenue', type: 'income', amount: 2000.00, mode: 'UPI (GPay / PhonePe)', tag: 'Business (JRF)', recurring: false, settled: true, notes: 'Status: Done | UPI: 626099196254' },
+      { id: 'pt-4', date: '2026-09-17', desc: 'Student Fee — Ashapurna', category: 'Income / Revenue', type: 'income', amount: 2000.00, mode: 'UPI (GPay / PhonePe)', tag: 'Business (JRF)', recurring: false, settled: true, notes: '17 Sept - Oct | UPI: 626028973991 | Ashapurna Chou' },
+      { id: 'pt-5', date: '2026-09-17', desc: 'Student Fee — Upasana', category: 'Income / Revenue', type: 'income', amount: 2000.00, mode: 'UPI (GPay / PhonePe)', tag: 'Business (JRF)', recurring: false, settled: true, notes: 'UPI: 662627108957 | singhupasana020' },
+      { id: 'pt-6', date: '2026-09-17', desc: 'Student Fee — Avansika', category: 'Income / Revenue', type: 'income', amount: 2000.00, mode: 'UPI (GPay / PhonePe)', tag: 'Business (JRF)', recurring: false, settled: true, notes: '17 Sept - 6 Oct | UPI: 314895812181 | avanshika2829@' },
+      { id: 'pt-7', date: '2026-09-17', desc: 'Student Fee — Aaliya', category: 'Income / Revenue', type: 'income', amount: 2000.00, mode: 'UPI (GPay / PhonePe)', tag: 'Business (JRF)', recurring: false, settled: true, notes: 'UPI: 500950476745' },
+      { id: 'pt-8', date: '2026-09-17', desc: 'Student Fee — Anushka', category: 'Income / Revenue', type: 'income', amount: 2000.00, mode: 'UPI (GPay / PhonePe)', tag: 'Business (JRF)', recurring: false, settled: true, notes: '17 Sept enrollment' },
+      { id: 'pt-9', date: '2026-09-17', desc: 'Student Fee — Sabeeha Ansari', category: 'Income / Revenue', type: 'income', amount: 2000.00, mode: 'UPI (GPay / PhonePe)', tag: 'Business (JRF)', recurring: false, settled: true, notes: 'UPI: 662646121004 | ansarisabeehaar' },
+      { id: 'pt-10', date: '2026-09-17', desc: 'Student Fee — Nikita Sharma', category: 'Income / Revenue', type: 'income', amount: 1500.00, mode: 'UPI (GPay / PhonePe)', tag: 'Business (JRF)', recurring: false, settled: true, notes: 'UPI: 223786880645 | nikkyyvvv99@gm' },
+      { id: 'pt-11', date: '2026-09-17', desc: 'Student Fee — Shubham (Partial)', category: 'Income / Revenue', type: 'income', amount: 500.00, mode: 'UPI (GPay / PhonePe)', tag: 'Business (JRF)', recurring: false, settled: false, notes: 'Rest remaining later | UPI: 110701662453' },
+      { id: 'pt-12', date: '2026-09-17', desc: 'Student Fee — Aditya', category: 'Income / Revenue', type: 'income', amount: 1000.00, mode: 'UPI (GPay / PhonePe)', tag: 'Business (JRF)', recurring: false, settled: true, notes: 'UPI: 175705123141 | Aditya Narayan' },
+      { id: 'pt-13', date: '2026-09-18', desc: 'Student Fee — Madhu', category: 'Income / Revenue', type: 'income', amount: 1500.00, mode: 'UPI (GPay / PhonePe)', tag: 'Business (JRF)', recurring: false, settled: true, notes: 'UPI: 63375389118' },
+      { id: 'pt-14', date: '2026-09-18', desc: 'Student Fee — Munmi Gogoi', category: 'Income / Revenue', type: 'income', amount: 2000.00, mode: 'UPI (GPay / PhonePe)', tag: 'Business (JRF)', recurring: false, settled: true, notes: 'UPI: 129815490927 | Munmi Gogoi' },
+      { id: 'pt-15', date: '2026-09-18', desc: 'Student Fee — Hadiya', category: 'Income / Revenue', type: 'income', amount: 1500.00, mode: 'UPI (GPay / PhonePe)', tag: 'Business (JRF)', recurring: false, settled: true, notes: 'UPI: 662709384176' },
+      { id: 'pt-16', date: '2026-09-18', desc: 'Student Fee — Anushka Pal', category: 'Income / Revenue', type: 'income', amount: 1500.00, mode: 'UPI (GPay / PhonePe)', tag: 'Business (JRF)', recurring: false, settled: true, notes: 'UPI: 662763265060' },
+      { id: 'pt-17', date: '2026-09-19', desc: 'Student Fee — Abhispa China', category: 'Income / Revenue', type: 'income', amount: 2000.00, mode: 'UPI (GPay / PhonePe)', tag: 'Business (JRF)', recurring: false, settled: true, notes: 'UPI: 129859359432 | abhipsachina199' },
+      { id: 'pt-18', date: '2026-09-19', desc: 'Student Fee — Nazm Khanna', category: 'Income / Revenue', type: 'income', amount: 2000.00, mode: 'UPI (GPay / PhonePe)', tag: 'Business (JRF)', recurring: false, settled: true, notes: 'UPI: 662889093971 | mindwork100@g' },
+      { id: 'pt-19', date: '2026-09-20', desc: 'Student Fee — Shivani', category: 'Income / Revenue', type: 'income', amount: 1500.00, mode: 'UPI (GPay / PhonePe)', tag: 'Business (JRF)', recurring: false, settled: true, notes: 'UPI: 626362002637' },
+      { id: 'pt-20', date: '2026-09-20', desc: 'Student Fee — Manshi', category: 'Income / Revenue', type: 'income', amount: 1800.00, mode: 'UPI (GPay / PhonePe)', tag: 'Business (JRF)', recurring: false, settled: true, notes: 'UPI: 241992244608 | manshigupta810' },
+      { id: 'pt-21', date: '2026-09-20', desc: 'Student Fee — Barkha', category: 'Income / Revenue', type: 'income', amount: 1500.00, mode: 'UPI (GPay / PhonePe)', tag: 'Business (JRF)', recurring: false, settled: true, notes: 'UPI: 100758299321 | Barkha Rahul' },
+      { id: 'pt-22', date: '2026-09-21', desc: 'Student Fee — Minarva', category: 'Income / Revenue', type: 'income', amount: 2000.00, mode: 'UPI (GPay / PhonePe)', tag: 'Business (JRF)', recurring: false, settled: true, notes: '9:25 | UPI: 626463049447 | minarvabujarbaru' },
+      { id: 'pt-23', date: '2026-09-23', desc: 'Student Fee — Khushi Upadhyay (Partial)', category: 'Income / Revenue', type: 'income', amount: 300.00, mode: 'UPI (GPay / PhonePe)', tag: 'Business (JRF)', recurring: false, settled: false, notes: 'Rest remaining later | 5:26 | UPI: 663202631548' },
+      { id: 'pt-24', date: '2026-09-24', desc: 'Student Fee — Alka', category: 'Income / Revenue', type: 'income', amount: 2000.00, mode: 'UPI (GPay / PhonePe)', tag: 'Business (JRF)', recurring: false, settled: true, notes: '24 Sept / 1 Oct / 9 Oct | UPI: 828561639429 | alkathakur01010@gmail.com' },
+      { id: 'pt-25', date: '2026-09-26', desc: 'Student Fee — Simran Hira', category: 'Income / Revenue', type: 'income', amount: 2000.00, mode: 'UPI (GPay / PhonePe)', tag: 'Business (JRF)', recurring: false, settled: true, notes: '26 Sept / 7 Oct | UPI: 663537670982 | hirasimran6@gmail.com' },
+      { id: 'pt-26', date: '2026-10-07', desc: 'Student Fee — Tulsi Singh', category: 'Income / Revenue', type: 'income', amount: 1500.00, mode: 'UPI (GPay / PhonePe)', tag: 'Business (JRF)', recurring: false, settled: true, notes: 'UPI: 5658839367' },
+      { id: 'pt-27', date: '2026-10-11', desc: 'Student Fee — Jiya Soni', category: 'Income / Revenue', type: 'income', amount: 850.00, mode: 'UPI (GPay / PhonePe)', tag: 'Business (JRF)', recurring: false, settled: true, notes: '11 Oct payment' },
+      { id: 'pt-28', date: '2026-10-11', desc: 'Oliveboard Payout / Revenue', category: 'Income / Revenue', type: 'income', amount: 8494.00, mode: 'Bank Transfer / NEFT', tag: 'Business (JRF)', recurring: false, settled: true, notes: 'Oliveboard Oct 11 payout' },
+      { id: 'pt-29', date: '2026-10-23', desc: 'Student Fee — Kanchan', category: 'Income / Revenue', type: 'income', amount: 1500.00, mode: 'UPI (GPay / PhonePe)', tag: 'Business (JRF)', recurring: false, settled: true, notes: '23 Oct payment' },
+
+      // --- PAYMENT TRACKER SHEET 2: INVESTMENTS, PAPA TRANSFERS & FAMILY EXPENSES ---
+      { id: 'pt-30', date: '2026-10-25', desc: 'Student Fee — Siddhi', category: 'Income / Revenue', type: 'income', amount: 1500.00, mode: 'UPI (GPay / PhonePe)', tag: 'Business (JRF)', recurring: false, settled: true, notes: 'Payment tracker Page 2' },
+      { id: 'pt-31', date: '2026-10-25', desc: 'Student Fee — Indu (Partial Received)', category: 'Income / Revenue', type: 'income', amount: 3000.00, mode: 'UPI (GPay / PhonePe)', tag: 'Business (JRF)', recurring: false, settled: false, notes: '₹3,000 received | ₹5,000 due next month' },
+      { id: 'pt-32', date: '2026-10-25', desc: 'Student Fee — Disha', category: 'Income / Revenue', type: 'income', amount: 6000.00, mode: 'UPI (GPay / PhonePe)', tag: 'Business (JRF)', recurring: false, settled: true, notes: 'Payment tracker Page 2' },
+      { id: 'pt-33', date: '2026-10-28', desc: 'Oliveboard Payout (Major)', category: 'Income / Revenue', type: 'income', amount: 19600.00, mode: 'Bank Transfer / NEFT', tag: 'Business (JRF)', recurring: false, settled: true, notes: 'Oliveboard creator/educator payout' },
+      { id: 'pt-34', date: '2026-10-28', desc: 'Invest — Website Setup', category: 'Website JRF', type: 'expense', amount: 5000.00, mode: 'UPI (GPay / PhonePe)', tag: 'Business (JRF)', recurring: false, settled: true, notes: 'Capital investment in Website JRF' },
+      { id: 'pt-35', date: '2026-10-28', desc: 'Invest — Website Add-on', category: 'Website JRF', type: 'expense', amount: 600.00, mode: 'UPI (GPay / PhonePe)', tag: 'Business (JRF)', recurring: false, settled: true, notes: 'Website additional service/plugin' },
+      { id: 'pt-36', date: '2026-10-28', desc: 'Invest — Pentab (Pen Tablet)', category: 'Website JRF', type: 'expense', amount: 4000.00, mode: 'UPI (GPay / PhonePe)', tag: 'Business (JRF)', recurring: false, settled: true, notes: 'Teaching hardware investment for JRF classes' },
+      { id: 'pt-37', date: '2026-10-30', desc: 'Received from Papa (Pool)', category: 'Income / Revenue', type: 'income', amount: 31000.00, mode: 'Bank Transfer / NEFT', tag: 'Personal', recurring: false, settled: true, notes: 'Received ₹31,000 from Papa (vs ₹25,000 sent)' },
+      { id: 'pt-38', date: '2026-10-30', desc: 'Sent to Papa', category: 'Family / Papa Account', type: 'expense', amount: 25000.00, mode: 'Bank Transfer / NEFT', tag: 'Personal', recurring: false, settled: true, notes: 'Transfer sent to Papa' },
+      { id: 'pt-39', date: '2026-10-30', desc: 'Papa Account — Papa Canteen', category: 'Family / Papa Account', type: 'expense', amount: 15000.00, mode: 'UPI (GPay / PhonePe)', tag: 'Personal', recurring: false, settled: true, notes: 'Papa canteen expense (-15000)' },
+      { id: 'pt-40', date: '2026-10-30', desc: 'Papa Account — Air Purifier', category: 'Health & Wellness', type: 'expense', amount: 10000.00, mode: 'UPI (GPay / PhonePe)', tag: 'Personal', recurring: false, settled: true, notes: 'Air purifier purchase (-10000)' },
+      { id: 'pt-41', date: '2026-10-30', desc: 'Papa Account — Ajio Shopping', category: 'Shopping', type: 'expense', amount: 3318.00, mode: 'UPI (GPay / PhonePe)', tag: 'Personal', recurring: false, settled: true, notes: 'Ajio order (-3318)' },
+      { id: 'pt-42', date: '2026-10-30', desc: 'Papa Account — Website', category: 'Website JRF', type: 'expense', amount: 800.00, mode: 'UPI (GPay / PhonePe)', tag: 'Business (JRF)', recurring: false, settled: true, notes: 'Website expense (-800)' },
+      { id: 'pt-43', date: '2026-10-31', desc: 'Papa Account — Bed Cover', category: 'Shopping', type: 'expense', amount: 3200.00, mode: 'UPI (GPay / PhonePe)', tag: 'Personal', recurring: false, settled: true, notes: 'Bed cover' },
+      { id: 'pt-44', date: '2026-10-31', desc: 'Papa Account — Gym Library', category: 'Health & Wellness', type: 'expense', amount: 2300.00, mode: 'UPI (GPay / PhonePe)', tag: 'Personal', recurring: false, settled: true, notes: 'Gym & library fee' },
+      { id: 'pt-45', date: '2026-10-31', desc: 'Papa Account — Exam Fees UPSSSC', category: 'Other', type: 'expense', amount: 2000.00, mode: 'UPI (GPay / PhonePe)', tag: 'Personal', recurring: false, settled: true, notes: 'UPSSSC exam fees' },
+      { id: 'pt-46', date: '2026-10-31', desc: 'Papa Account — Jamia PhD Form', category: 'Other', type: 'expense', amount: 2000.00, mode: 'UPI (GPay / PhonePe)', tag: 'Personal', recurring: false, settled: true, notes: 'Jamia Millia Islamia PhD application' },
+      { id: 'pt-47', date: '2026-10-31', desc: 'Papa Account — UP PCS Exam Fee', category: 'Other', type: 'expense', amount: 1500.00, mode: 'UPI (GPay / PhonePe)', tag: 'Personal', recurring: false, settled: true, notes: 'UP PCS exam fee' },
+      { id: 'pt-48', date: '2026-10-31', desc: 'Papa Account — Clothes', category: 'Shopping', type: 'expense', amount: 1500.00, mode: 'UPI (GPay / PhonePe)', tag: 'Personal', recurring: false, settled: true, notes: 'Clothes shopping' },
+      { id: 'pt-49', date: '2026-10-31', desc: 'Papa Account — Eggs', category: 'Food & Dining', type: 'expense', amount: 1000.00, mode: 'UPI (GPay / PhonePe)', tag: 'Personal', recurring: false, settled: true, notes: 'Eggs diet stock' },
+      { id: 'pt-50', date: '2026-11-24', desc: '10-Day Course JRF — Tanuj', category: 'Income / Revenue', type: 'income', amount: 1499.00, mode: 'UPI (GPay / PhonePe)', tag: 'Business (JRF)', recurring: false, settled: true, notes: '10 day course JRF enrollment' },
+
+      // --- PAYMENT TRACKER SHEET 3: NOV 25–28, 2026 (10-DAY COURSE JRF) ---
+      { id: 'pt-51', date: '2026-11-25', desc: '10-Day Course JRF — Sattiraju', category: 'Income / Revenue', type: 'income', amount: 499.00, mode: 'UPI (GPay / PhonePe)', tag: 'Business (JRF)', recurring: false, settled: true, notes: '10 day course JRF batch' },
+      { id: 'pt-52', date: '2026-11-25', desc: '10-Day Course JRF — Shalini', category: 'Income / Revenue', type: 'income', amount: 499.00, mode: 'UPI (GPay / PhonePe)', tag: 'Business (JRF)', recurring: false, settled: true, notes: '10 day course JRF batch' },
+      { id: 'pt-53', date: '2026-11-25', desc: '10-Day Course JRF — Mahapara Tabrez', category: 'Income / Revenue', type: 'income', amount: 499.00, mode: 'UPI (GPay / PhonePe)', tag: 'Business (JRF)', recurring: false, settled: true, notes: '10 day course JRF batch' },
+      { id: 'pt-54', date: '2026-11-25', desc: '10-Day Course JRF — Raman Preet', category: 'Income / Revenue', type: 'income', amount: 499.00, mode: 'UPI (GPay / PhonePe)', tag: 'Business (JRF)', recurring: false, settled: true, notes: '10 day course JRF batch' },
+      { id: 'pt-55', date: '2026-11-25', desc: '10-Day Course JRF — Devansh', category: 'Income / Revenue', type: 'income', amount: 499.00, mode: 'UPI (GPay / PhonePe)', tag: 'Business (JRF)', recurring: false, settled: true, notes: '10 day course JRF batch' },
+      { id: 'pt-56', date: '2026-11-26', desc: '10-Day Course JRF — Ridhi Kedia', category: 'Income / Revenue', type: 'income', amount: 499.00, mode: 'UPI (GPay / PhonePe)', tag: 'Business (JRF)', recurring: false, settled: true, notes: '26 Nov | 10 day course JRF' },
+      { id: 'pt-57', date: '2026-11-26', desc: '10-Day Course JRF — Aastha Osho', category: 'Income / Revenue', type: 'income', amount: 499.00, mode: 'UPI (GPay / PhonePe)', tag: 'Business (JRF)', recurring: false, settled: true, notes: '26 Nov | 10 day course JRF' },
+      { id: 'pt-58', date: '2026-11-26', desc: '10-Day Course JRF — Suleman Aazm', category: 'Income / Revenue', type: 'income', amount: 499.00, mode: 'UPI (GPay / PhonePe)', tag: 'Business (JRF)', recurring: false, settled: true, notes: '26 Nov | 10 day course JRF' },
+      { id: 'pt-59', date: '2026-11-27', desc: '10-Day Course JRF — Anshu', category: 'Income / Revenue', type: 'income', amount: 499.00, mode: 'UPI (GPay / PhonePe)', tag: 'Business (JRF)', recurring: false, settled: true, notes: '27 Nov | 10 day course JRF' },
+      { id: 'pt-60', date: '2026-11-27', desc: 'Course JRF — Harshita Babbar', category: 'Income / Revenue', type: 'income', amount: 1499.00, mode: 'UPI (GPay / PhonePe)', tag: 'Business (JRF)', recurring: false, settled: true, notes: '27 Nov | Full course fee' },
+      { id: 'pt-61', date: '2026-11-27', desc: '10-Day Course JRF — Bibanpreet', category: 'Income / Revenue', type: 'income', amount: 499.00, mode: 'UPI (GPay / PhonePe)', tag: 'Business (JRF)', recurring: false, settled: true, notes: '27 Nov | 10 day course JRF' },
+      { id: 'pt-62', date: '2026-11-27', desc: '10-Day Course JRF — Bhardwaj Ravish', category: 'Income / Revenue', type: 'income', amount: 499.00, mode: 'UPI (GPay / PhonePe)', tag: 'Business (JRF)', recurring: false, settled: true, notes: '27 Nov | 10 day course JRF' },
+      { id: 'pt-63', date: '2026-11-28', desc: '10-Day Course JRF — Aayush', category: 'Income / Revenue', type: 'income', amount: 499.00, mode: 'UPI (GPay / PhonePe)', tag: 'Business (JRF)', recurring: false, settled: true, notes: '28 Nov | 10 day course JRF' },
+      { id: 'pt-64', date: '2026-11-28', desc: '10-Day Course JRF — Sukanya Saika', category: 'Income / Revenue', type: 'income', amount: 499.00, mode: 'UPI (GPay / PhonePe)', tag: 'Business (JRF)', recurring: false, settled: true, notes: '28 Nov | 10 day course JRF' },
+      { id: 'pt-65', date: '2026-11-28', desc: '10-Day Course JRF — Samta Suresh', category: 'Income / Revenue', type: 'income', amount: 500.00, mode: 'UPI (GPay / PhonePe)', tag: 'Business (JRF)', recurring: false, settled: true, notes: '28 Nov | 10 day course JRF' },
+      { id: 'pt-66', date: '2026-11-28', desc: '10-Day Course JRF — Sujata Biswal (Partial)', category: 'Income / Revenue', type: 'income', amount: 300.00, mode: 'UPI (GPay / PhonePe)', tag: 'Business (JRF)', recurring: false, settled: false, notes: '₹300 paid | ₹600 rest remaining' },
+      { id: 'pt-67', date: '2026-11-28', desc: '10-Day Course JRF — Hiya Das', category: 'Income / Revenue', type: 'income', amount: 499.00, mode: 'UPI (GPay / PhonePe)', tag: 'Business (JRF)', recurring: false, settled: true, notes: '28 Nov | 10 day course JRF' },
+      { id: 'pt-68', date: '2026-11-28', desc: '10-Day Course JRF — Swarnima Sin', category: 'Income / Revenue', type: 'income', amount: 499.00, mode: 'UPI (GPay / PhonePe)', tag: 'Business (JRF)', recurring: false, settled: true, notes: '28 Nov | 10 day course JRF' },
+      { id: 'pt-69', date: '2026-11-28', desc: '10-Day Course JRF — swatipriya490', category: 'Income / Revenue', type: 'income', amount: 499.00, mode: 'UPI (GPay / PhonePe)', tag: 'Business (JRF)', recurring: false, settled: true, notes: '28 Nov | 10 day course JRF' },
+
+      // --- PENDING RECEIVABLE REMINDERS (LENT / BALANCE DUE) ---
+      { id: 'due-1', date: '2026-10-25', desc: 'Balance Due from Indu (JRF Course)', category: 'Website JRF', type: 'expense', amount: 5000.00, mode: 'UPI (GPay / PhonePe)', tag: 'Lent / Split', recurring: false, settled: false, notes: '₹3,000 already received; ₹5,000 pending next month' },
+      { id: 'due-2', date: '2026-11-28', desc: 'Balance Due from Sujata Biswal (10-Day JRF)', category: 'Website JRF', type: 'expense', amount: 600.00, mode: 'UPI (GPay / PhonePe)', tag: 'Lent / Split', recurring: false, settled: false, notes: '₹300 already paid; ₹600 rest remaining' }
     ];
 
     let appState = {
       transactions: [],
       categories: [],
       monthlyBudget: 15000,
-      selectedPeriod: '2026-11',
+      selectedPeriod: 'ALL',
       activeTab: 'dashboard',
       darkMode: false,
       sidebarMode: 'expanded', // 'expanded' | 'collapsed' | 'hidden'
@@ -1614,6 +1915,8 @@
       document.getElementById('jrf-kpi-rev').textContent = formatINR(rev);
       document.getElementById('jrf-kpi-exp').textContent = formatINR(exp);
       document.getElementById('jrf-kpi-net').textContent = formatINR(net);
+      const countEl = document.getElementById('jrf-student-count');
+      if (countEl) countEl.textContent = `${jrfTxs.length} JRF & Oliveboard records`;
 
       const tbody = document.getElementById('jrf-ledger-tbody');
       if (jrfTxs.length === 0) {
@@ -1853,8 +2156,8 @@
 
     function resetToDefaultData() {
       customConfirm(
-        'Reset to Nov 2026 Spreadsheet Data',
-        'This will restore all 33 original entries from your uploaded November 2026 ledger and reset custom edits. Continue?',
+        'Reset to Complete Sept–Nov 2026 Sheets',
+        'This will restore all 104 entries from both your Daily Expenses and Payment Tracker sheets (Sept–Nov 2026). Continue?',
         () => {
           appState.transactions = [...INITIAL_TRANSACTIONS];
           appState.categories = [...DEFAULT_CATEGORIES];
@@ -1862,7 +2165,7 @@
           saveState();
           populateCategoryDropdowns();
           refreshAllViews();
-          showToast('Restored November 2026 ledger data!');
+          showToast('Restored all Sept–Nov 2026 ledger & payment tracker entries!');
         }
       );
     }
